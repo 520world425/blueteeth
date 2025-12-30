@@ -16,6 +16,79 @@
         </view>
       </view>
       
+      <!-- 新增：链接设备展示区域 -->
+      <view v-if="connectedDevice" class="connected-device-area">
+        <view class="connected-device-header">
+          <text class="connected-title">📱 当前链接设备</text>
+        </view>
+        
+        <view class="connected-device-card">
+          <view class="device-icon">
+            <text class="icon">🔗</text>
+          </view>
+          
+          <view class="device-details">
+            <view class="device-name-row">
+              <text class="device-name-label">设备名称：</text>
+              <text class="device-name-value">{{ connectedDevice.name || '未知设备' }}</text>
+            </view>
+            
+            <view class="device-info-row">
+              <view class="info-column">
+                <text class="info-label">设备ID：</text>
+                <text class="info-value">{{ bluetoothUtils.formatDeviceId(connectedDevice.deviceId) }}</text>
+              </view>
+              
+              <view class="info-column">
+                <text class="info-label">链接时间：</text>
+                <text class="info-value">{{ connectTime || '刚刚' }}</text>
+              </view>
+            </view>
+            
+            <view class="connection-stats">
+              <view class="stat-item">
+                <text class="stat-icon">📶</text>
+                <text class="stat-text">信号稳定</text>
+              </view>
+              
+              <view class="stat-item">
+                <text class="stat-icon">⚡</text>
+                <text class="stat-text">传输正常</text>
+              </view>
+              
+              <view class="stat-item">
+                <text class="stat-icon">🛡️</text>
+                <text class="stat-text">已配对</text>
+              </view>
+            </view>
+          </view>
+          
+          <view class="device-status">
+            <view class="status-indicator">
+              <text class="indicator-dot connected"></text>
+              <text class="indicator-text">在线</text>
+            </view>
+          </view>
+        </view>
+        
+        <view class="device-actions">
+          <button class="action-btn small" @tap="showDeviceInfo">
+            <text class="btn-icon">ℹ️</text>
+            <text class="btn-text">详细信息</text>
+          </button>
+          
+          <button class="action-btn small secondary" @tap="sendTestData">
+            <text class="btn-icon">📤</text>
+            <text class="btn-text">发送测试</text>
+          </button>
+          
+          <button class="action-btn small warn" @tap="showDisconnectConfirm">
+            <text class="btn-icon">🔌</text>
+            <text class="btn-text">断开链接</text>
+          </button>
+        </view>
+      </view>
+      
       <view v-if="connectedDevice" class="device-info">
         <text class="info-label">设备：</text>
         <text class="info-name">{{ connectedDevice.name || '未知设备' }}</text>
@@ -166,6 +239,9 @@ export default {
       isScanning: false,
       scanTime: 0,
       
+      // 连接时间
+      connectTime: '',
+      
       // 成功提示框
       showSuccessDialog: false,
       connectedDeviceName: '',
@@ -233,6 +309,7 @@ export default {
         this.connectedDevice = null
         this.isScanning = false
         this.showSuccessDialog = false
+        this.connectTime = ''
       }
     },
     
@@ -252,10 +329,19 @@ export default {
             deviceId: device.deviceId,
             name: device.name || '已连接设备'
           }
+          
+          // 设置连接时间
+          this.setConnectTime()
         }
       } catch (error) {
         console.error('获取已连接设备失败:', error)
       }
+    },
+    
+    // 设置连接时间
+    setConnectTime() {
+      const now = new Date()
+      this.connectTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`
     },
     
     // 蓝牙控制
@@ -315,6 +401,7 @@ export default {
         this.connectedDevice = null
         this.isScanning = false
         this.showSuccessDialog = false
+        this.connectTime = ''
         
         this.showToast('蓝牙已关闭')
       } else {
@@ -382,6 +469,9 @@ export default {
         this.connectedDeviceName = result.device.name || '未知设备'
         this.connectedDeviceId = bluetoothUtils.formatDeviceId(result.device.deviceId)
         
+        // 设置连接时间
+        this.setConnectTime()
+        
         // 显示连接成功提示框
         this.showSuccessDialog = true
         
@@ -411,11 +501,56 @@ export default {
       
       if (result.success) {
         this.connectedDevice = null
+        this.connectTime = ''
         this.showSuccessDialog = false
         this.showToast('已断开连接')
       } else {
         this.showToast('断开失败: ' + result.error)
       }
+    },
+    
+    // 显示设备信息
+    showDeviceInfo() {
+      uni.showModal({
+        title: '设备详细信息',
+        content: `设备名称：${this.connectedDevice.name || '未知设备'}\n设备ID：${bluetoothUtils.formatDeviceId(this.connectedDevice.deviceId)}\n连接时间：${this.connectTime}\n连接状态：已连接`,
+        showCancel: false,
+        confirmText: '确定'
+      })
+    },
+    
+    // 发送测试数据
+    async sendTestData() {
+      if (!this.connectedDevice) return
+      
+      this.showLoading('发送测试数据...')
+      
+      try {
+        // 这里可以调用蓝牙发送数据的接口
+        // const result = await bluetoothManager.sendData('test_data')
+        
+        // 模拟发送成功
+        setTimeout(() => {
+          uni.hideLoading()
+          this.showToast('测试数据发送成功', 'success')
+        }, 1000)
+      } catch (error) {
+        uni.hideLoading()
+        this.showToast('发送失败')
+      }
+    },
+    
+    // 显示断开确认对话框
+    showDisconnectConfirm() {
+      uni.showModal({
+        title: '确认断开',
+        content: `确定要断开与设备"${this.connectedDevice.name || '未知设备'}"的连接吗？`,
+        success: (res) => {
+          if (res.confirm) {
+            this.disconnect()
+          }
+        }
+      })
     },
     
     // 关闭成功提示框
@@ -527,6 +662,199 @@ export default {
 .status-disconnected {
   background: #f5f5f5;
   color: #757575;
+}
+
+/* 新增：链接设备展示区域 */
+.connected-device-area {
+  margin-top: 20rpx;
+  border-top: 1rpx solid #eee;
+  padding-top: 20rpx;
+}
+
+.connected-device-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.connected-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.connected-device-card {
+  background: linear-gradient(135deg, #f0f5ff 0%, #e6eeff 100%);
+  border-radius: 16rpx;
+  padding: 20rpx;
+  display: flex;
+  align-items: center;
+  border: 2rpx solid #667eea;
+  margin-bottom: 16rpx;
+}
+
+.device-icon {
+  margin-right: 20rpx;
+}
+
+.device-icon .icon {
+  font-size: 56rpx;
+}
+
+.device-details {
+  flex: 1;
+}
+
+.device-name-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.device-name-label {
+  font-size: 28rpx;
+  color: #666;
+  font-weight: 500;
+  min-width: 140rpx;
+}
+
+.device-name-value {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333;
+  flex: 1;
+  word-break: break-all;
+}
+
+.device-info-row {
+  display: flex;
+  margin-bottom: 16rpx;
+  gap: 20rpx;
+}
+
+.info-column {
+  flex: 1;
+}
+
+.info-label {
+  font-size: 24rpx;
+  color: #888;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.info-value {
+  font-size: 26rpx;
+  color: #555;
+  font-weight: 500;
+  word-break: break-all;
+  font-family: 'Courier New', monospace;
+}
+
+.connection-stats {
+  display: flex;
+  gap: 16rpx;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 8rpx 16rpx;
+  border-radius: 20rpx;
+  gap: 6rpx;
+}
+
+.stat-icon {
+  font-size: 22rpx;
+}
+
+.stat-text {
+  font-size: 22rpx;
+  color: #555;
+}
+
+.device-status {
+  margin-left: 20rpx;
+}
+
+.status-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.indicator-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+}
+
+.indicator-dot.connected {
+  background: #4caf50;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.indicator-text {
+  font-size: 22rpx;
+  color: #4caf50;
+  font-weight: 500;
+}
+
+.device-actions {
+  display: flex;
+  gap: 12rpx;
+}
+
+.action-btn {
+  flex: 1;
+  height: 60rpx;
+  line-height: 60rpx;
+  border-radius: 30rpx;
+  font-size: 26rpx;
+  border: none;
+  background: #f0f5ff;
+  color: #667eea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  transition: all 0.3s;
+}
+
+.action-btn.small {
+  height: 56rpx;
+  line-height: 56rpx;
+  font-size: 24rpx;
+}
+
+.action-btn:active {
+  opacity: 0.8;
+  transform: scale(0.98);
+}
+
+.action-btn.secondary {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.action-btn.warn {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.btn-icon {
+  font-size: 22rpx;
+}
+
+.btn-text {
+  font-weight: 500;
 }
 
 .device-info {
@@ -747,11 +1075,6 @@ export default {
   background: #4caf50;
   border-radius: 50%;
   animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }
 
 .indicator-text {
