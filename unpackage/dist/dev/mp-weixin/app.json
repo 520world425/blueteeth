@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "pages/bluetooth/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "蓝牙连接",
+    "navigationBarTextStyle": "white",
+    "navigationBarBackgroundColor": "#667eea",
+    "backgroundColor": "#f8f9fa",
+    "backgroundColorTop": "#f4f5f6",
+    "backgroundColorBottom": "#f4f5f6"
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "演示定位能力"
+    }
+  },
+  "usingComponents": {}
+}

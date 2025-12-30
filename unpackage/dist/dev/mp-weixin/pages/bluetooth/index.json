@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "蓝牙连接",
+  "navigationBarBackgroundColor": "#667eea",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#f8f9fa",
+  "enablePullDownRefresh": false,
+  "usingComponents": {}
+}
